@@ -297,6 +297,22 @@ const WorkoutSessionList = ({
         gap="10px"
         overflowY="auto"
         maxH="calc(100vh - 150px)"
+        sx={{
+          scrollbarWidth: "thin",
+          scrollbarColor:
+            "var(--chakra-colors-gray-500) var(--chakra-colors-gray-700)",
+          "&::-webkit-scrollbar": { width: "10px" },
+          "&::-webkit-scrollbar-track": {
+            background: "gray.700",
+            borderRadius: "full",
+          },
+          "&::-webkit-scrollbar-thumb": {
+            background: "gray.500",
+            border: "2px solid var(--chakra-colors-gray-700)",
+            borderRadius: "full",
+          },
+          "&::-webkit-scrollbar-thumb:hover": { background: "gray.400" },
+        }}
         ref={scrollContainerRef}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}

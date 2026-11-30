@@ -8,11 +8,15 @@ import {
   Text,
 } from "@chakra-ui/react";
 import { ChevronRightIcon } from "@chakra-ui/icons";
+import TrainingRecommendations from "./TrainingRecommendations";
 
 const AccountOverview = ({
   bodyStats,
   email,
   profileLoadError,
+  trainingInsights,
+  trainingInsightsError,
+  trainingInsightsLoading,
   onEditProfile,
   onSendFeedback,
 }) => (
@@ -85,6 +89,11 @@ const AccountOverview = ({
             </Text>
           )}
         </Box>
+        <TrainingRecommendations
+          insights={trainingInsights}
+          error={trainingInsightsError}
+          isLoading={trainingInsightsLoading}
+        />
       </Flex>
       <ListItem>
         <Button

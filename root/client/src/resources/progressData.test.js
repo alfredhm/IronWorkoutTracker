@@ -120,13 +120,9 @@ describe("progress data calculations", () => {
       0, 110, 110, 0,
     ]);
     const reps = getWeeklyProgress(sessions, 4, "reps", today);
-    expect(reps.chartPoints.map((point) => point.value)).toEqual([
-      0, 8, 17, 0,
-    ]);
+    expect(reps.chartPoints.map((point) => point.value)).toEqual([0, 8, 17, 0]);
     const sets = getWeeklyProgress(sessions, 4, "sets", today);
-    expect(sets.chartPoints.map((point) => point.value)).toEqual([
-      0, 2, 2, 0,
-    ]);
+    expect(sets.chartPoints.map((point) => point.value)).toEqual([0, 2, 2, 0]);
     const minutes = getWeeklyProgress(sessions, 4, "minutes", today);
     expect(minutes.chartPoints.map((point) => point.value)).toEqual([
       0, 30, 40, 0,
@@ -158,7 +154,7 @@ describe("progress data calculations", () => {
     expect(result.currentSessions).toEqual([datedSessions[1]]);
   });
 
-  test("filters muscle-period sessions to the current week, month, or year", () => {
+  test("filters muscle-period sessions to the last seven days, month, or year", () => {
     const datedSessions = [
       { date: new Date(2026, 10, 15, 10) },
       { date: new Date(2026, 10, 8, 10) },
@@ -170,5 +166,20 @@ describe("progress data calculations", () => {
     expect(getSessionsForPeriod(datedSessions, "week", today)).toHaveLength(1);
     expect(getSessionsForPeriod(datedSessions, "month", today)).toHaveLength(2);
     expect(getSessionsForPeriod(datedSessions, "year", today)).toHaveLength(3);
+  });
+
+  test("includes recent workouts from the previous calendar week in weekly muscle totals", () => {
+    const datedSessions = [
+      { date: new Date(2026, 10, 22, 12) },
+      { date: new Date(2026, 10, 23, 12) },
+      { date: new Date(2026, 10, 29, 10) },
+      { date: new Date(2026, 10, 29, 13) },
+    ];
+    const today = new Date(2026, 10, 29, 12);
+
+    expect(getSessionsForPeriod(datedSessions, "week", today)).toEqual([
+      datedSessions[1],
+      datedSessions[2],
+    ]);
   });
 });

@@ -19,18 +19,14 @@ export const getProgressErrorMessage = (requestError, fallback) => {
   return responseMessage;
 };
 
-// Fetch the small set of top-level resources concurrently; exercise sets are loaded below.
-export const fetchProgressData = async (userId) => {
-  const [
-    sessionsResponse,
-    measurementsResponse,
-    workoutsResponse,
-    userResponse,
-  ] = await Promise.all([
+/**
+ * Loads and normalizes a user's workout sessions, including completed sets and
+ * muscle categories. Shared by progress charts and profile recommendations.
+ */
+export const fetchWorkoutSessions = async (userId) => {
+  const [sessionsResponse, workoutsResponse] = await Promise.all([
     axios.get(`${API_URL}/workoutsessions/user/${userId}`, requestConfig),
-    axios.get(`${API_URL}/users/me/measurements`, requestConfig),
     axios.get(`${API_URL}/workouts/user/${userId}`, requestConfig),
-    axios.get(`${API_URL}/users/me`, requestConfig),
   ]);
   const workoutSessions = sessionsResponse.data;
   // Session copies can omit categories, so keep their source templates available by ID.
@@ -94,6 +90,16 @@ export const fetchProgressData = async (userId) => {
     };
   });
 
+  return sessions;
+};
+
+// Fetch the small set of top-level resources concurrently; exercise sets are loaded below.
+export const fetchProgressData = async (userId) => {
+  const [sessions, measurementsResponse, userResponse] = await Promise.all([
+    fetchWorkoutSessions(userId),
+    axios.get(`${API_URL}/users/me/measurements`, requestConfig),
+    axios.get(`${API_URL}/users/me`, requestConfig),
+  ]);
   return {
     sessions,
     measurements: measurementsResponse.data,

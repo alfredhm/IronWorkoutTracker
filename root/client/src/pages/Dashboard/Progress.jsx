@@ -42,7 +42,7 @@ const MUSCLE_PERIODS = [
 ];
 
 const MUSCLE_PERIOD_NAMES = {
-  week: "current week",
+  week: "last 7 days",
   month: "current month",
   year: "current year",
 };
@@ -82,7 +82,9 @@ const Progress = ({ dashboardRefresh }) => {
   const loadProgress = useCallback(async () => {
     if (!uid) {
       setSessions([]);
-      setError("User details are missing. Please sign in again to view progress.");
+      setError(
+        "User details are missing. Please sign in again to view progress.",
+      );
       setLoading(false);
       return;
     }
@@ -135,10 +137,7 @@ const Progress = ({ dashboardRefresh }) => {
   const mostTrainedMuscle = allTimeMuscleGroupSets.find(
     ([muscle]) => muscle !== "Uncategorized",
   );
-  const maxMuscleSets = Math.max(
-    1,
-    ...muscleGroupSets.map(([, sets]) => sets),
-  );
+  const maxMuscleSets = Math.max(1, ...muscleGroupSets.map(([, sets]) => sets));
   // Measurements are stored newest-first when loaded and remain sorted after additions.
   const latestBodyWeight = measurements[0];
   const bmi = calculateBMI(latestBodyWeight?.value, heightInches);
@@ -158,8 +157,7 @@ const Progress = ({ dashboardRefresh }) => {
 
   const summary = summarizeSessions(currentSessions);
 
-  const hasNoWorkoutData =
-    !loading && !error && completedSessions.length === 0;
+  const hasNoWorkoutData = !loading && !error && completedSessions.length === 0;
 
   // These values share the selected workout range, except BMI and the all-time muscle card.
   const metricCards = [
@@ -249,7 +247,13 @@ const Progress = ({ dashboardRefresh }) => {
       )}
 
       {/* The selected range drives the workout summary. */}
-      <Flex gap={2} flexWrap="wrap" pb={1} role="group" aria-label="Progress date range">
+      <Flex
+        gap={2}
+        flexWrap="wrap"
+        pb={1}
+        role="group"
+        aria-label="Progress date range"
+      >
         {RANGE_OPTIONS.map((option) => (
           <Button
             key={option.weeks}
@@ -329,7 +333,6 @@ const Progress = ({ dashboardRefresh }) => {
         onDateChange={setMeasurementDate}
         onDelete={handleDeleteMeasurement}
       />
-
     </Flex>
   );
 };

@@ -31,8 +31,7 @@ export const summarizeSessions = (sessions) =>
         0,
       );
       totals.volume += session.sets.reduce(
-        (total, set) =>
-          total + numberValue(set.weight) * numberValue(set.reps),
+        (total, set) => total + numberValue(set.weight) * numberValue(set.reps),
         0,
       );
       totals.durationSec += numberValue(session.durationSec);
@@ -138,14 +137,14 @@ export const getSessionsForPeriod = (sessions, period, today = new Date()) => {
   startDate.setHours(0, 0, 0, 0);
 
   if (period === "week") {
-    startDate.setDate(startDate.getDate() - startDate.getDay());
+    startDate.setDate(startDate.getDate() - 6);
   } else if (period === "month") {
     startDate.setDate(1);
   } else {
     startDate.setMonth(0, 1);
   }
 
-  // Use local calendar boundaries so "this week/month/year" matches the user's dates.
+  // Use local date boundaries for the rolling week and calendar month/year.
   return sessions.filter((session) => {
     const sessionDate = new Date(session.date);
     return sessionDate >= startDate && sessionDate <= endDate;
@@ -162,12 +161,10 @@ export const getWeeklyProgress = (
   const currentWeek = getWeekStart(today);
   const firstWeek = new Date(currentWeek);
   firstWeek.setDate(firstWeek.getDate() - (weeks - 1) * 7);
-  const currentSessions = sessions.filter(
-    (session) => {
-      const sessionDate = new Date(session.date);
-      return sessionDate >= firstWeek && sessionDate <= today;
-    },
-  );
+  const currentSessions = sessions.filter((session) => {
+    const sessionDate = new Date(session.date);
+    return sessionDate >= firstWeek && sessionDate <= today;
+  });
   // Aggregate each session into its local week; retain workout details for hover text.
   const pointsByWeek = new Map();
 
@@ -187,8 +184,7 @@ export const getWeeklyProgress = (
     const point = pointsByWeek.get(key);
     point.workouts.push({ name: session.name, date: session.date });
     point.volume += session.sets.reduce(
-      (total, set) =>
-        total + numberValue(set.weight) * numberValue(set.reps),
+      (total, set) => total + numberValue(set.weight) * numberValue(set.reps),
       0,
     );
     point.weight = Math.max(
