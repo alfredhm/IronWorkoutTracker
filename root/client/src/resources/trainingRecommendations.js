@@ -1,5 +1,9 @@
 import muscleGroups from "./muscle-groups";
-import { getMuscleGroupSetCounts, numberValue } from "./progressData";
+import {
+  getMuscleGroupSetCounts,
+  getSetWeightPounds,
+  numberValue,
+} from "./progressData";
 
 export const RECOMMENDED_MINIMUM_SETS_PER_WEEK = 5;
 export const RECOMMENDED_MAXIMUM_SETS_PER_WEEK = 10;
@@ -49,7 +53,7 @@ const getActivePeriodStart = (sessionDates) => {
 // Estimate the best one-rep max from an exercise's valid weighted working sets.
 const getEstimatedOneRepMax = (exercise) =>
   (exercise.sets || []).reduce((best, set) => {
-    const weight = numberValue(set.weight);
+    const weight = getSetWeightPounds(set);
     const reps = numberValue(set.reps);
     if (weight <= 0 || reps < 1 || reps > 30) return best;
     return Math.max(best, weight * (1 + reps / 30));

@@ -1,6 +1,6 @@
 // Isolate Progress page network requests and normalize API records for analytics.
 import axios from "axios";
-import { getExerciseCategories, numberValue } from "./progressData";
+import { numberValue } from "./progressData";
 
 const API_URL = "http://localhost:5000/api";
 const requestConfig = { withCredentials: true };
@@ -20,80 +20,22 @@ export const getProgressErrorMessage = (requestError, fallback) => {
 };
 
 /**
- * Loads and normalizes a user's workout sessions, including completed sets and
- * muscle categories. Shared by progress charts and profile recommendations.
+ * Load an analytics-ready workout session payload for the authenticated user.
+ * The server joins sessions, exercises, templates, categories, and completed sets.
  */
 export const fetchWorkoutSessions = async (userId) => {
-  const [sessionsResponse, workoutsResponse] = await Promise.all([
-    axios.get(`${API_URL}/workoutsessions/user/${userId}`, requestConfig),
-    axios.get(`${API_URL}/workouts/user/${userId}`, requestConfig),
-  ]);
-  const workoutSessions = sessionsResponse.data;
-  // Session copies can omit categories, so keep their source templates available by ID.
-  const workoutsById = new Map(
-    workoutsResponse.data.map((workout) => [String(workout._id), workout]),
+  const response = await axios.get(
+    `${API_URL}/workoutsessions/me/progress`,
+    requestConfig,
   );
-  const exercises = workoutSessions.flatMap((session) =>
-    (session.exercises || []).map((exercise) => ({
-      ...exercise,
-      sessionId: String(session._id),
-    })),
-  );
-  const uniqueExercises = [
-    ...new Map(exercises.map((exercise) => [exercise._id, exercise])).values(),
-  ];
-  // The API is exercise-scoped; fetch each exercise once, then filter by session ID below.
-  const setsByExercise = await Promise.all(
-    uniqueExercises.map(async (exercise) => {
-      const setsResponse = await axios.get(
-        `${API_URL}/sets/exercise/${exercise._id}`,
-        requestConfig,
-      );
-      return [exercise._id, setsResponse.data];
-    }),
-  );
-  const setMap = new Map(setsByExercise);
-  const sessions = workoutSessions.map((session) => {
-    const template = workoutsById.get(String(session.workoutTemplate));
-    // Templates provide categories for session copies that do not retain them.
-    const templateCategoriesByName = new Map(
-      (template?.exercises || []).map((exercise) => [
-        exercise.name.trim().toLowerCase(),
-        exercise.category || [],
-      ]),
-    );
-    const exercisesForSession = (session.exercises || []).map((exercise) => ({
-      ...exercise,
-      category: getExerciseCategories(exercise, templateCategoriesByName),
-      // Reusing an exercise across sessions must not mix their set records.
-      sets: (setMap.get(exercise._id) || []).filter(
-        (set) =>
-          String(set.sessionId) === String(session._id) &&
-          numberValue(set.reps) > 0,
-      ),
-    }));
-    const completedSets = exercisesForSession.flatMap((exercise) =>
-      exercise.sets.map((set) => ({
-        ...set,
-        exerciseName: exercise.name,
-        categories: exercise.category || [],
-      })),
-    );
-
-    return {
-      id: session._id,
-      name: session.name || "Workout",
-      date: new Date(session.date),
-      durationSec: numberValue(session.durationSec),
-      exercises: exercisesForSession,
-      sets: completedSets,
-    };
-  });
-
-  return sessions;
+  return (response.data.sessions || []).map((session) => ({
+    ...session,
+    date: new Date(session.date),
+    durationSec: numberValue(session.durationSec),
+  }));
 };
 
-// Fetch the small set of top-level resources concurrently; exercise sets are loaded below.
+// Fetch workout analytics and profile resources concurrently.
 export const fetchProgressData = async (userId) => {
   const [sessions, measurementsResponse, userResponse] = await Promise.all([
     fetchWorkoutSessions(userId),

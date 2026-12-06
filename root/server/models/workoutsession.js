@@ -44,6 +44,11 @@ const workoutSessionSchema = new mongoose.Schema({
   },
 });
 
+// Support the most common history query: a user's sessions ordered by date.
+workoutSessionSchema.index({ userId: 1, date: -1 });
+// Support lookups of sessions created from a specific workout template.
+workoutSessionSchema.index({ workoutTemplate: 1 });
+
 const WorkoutSession = mongoose.model("WorkoutSession", workoutSessionSchema);
 
 // Validator function

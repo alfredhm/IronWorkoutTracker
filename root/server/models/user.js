@@ -64,6 +64,9 @@ const userSchema = new mongoose.Schema({
   isAdmin: Boolean,
 });
 
+// Embedded measurements are small, but an index keeps kind/date filtering predictable.
+userSchema.index({ "measurements.kind": 1, "measurements.date": -1 });
+
 userSchema.methods.generateAuthToken = function () {
   const token = jwt.sign(
     { id: this._id, email: this.email, name: this.name, isAdmin: this.isAdmin },

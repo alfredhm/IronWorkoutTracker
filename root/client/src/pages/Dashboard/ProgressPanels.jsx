@@ -178,8 +178,7 @@ export const MuscleGroupBreakdown = ({
       </Flex>
     ) : (
       <Text color="gray.400" fontSize="sm" mt={3}>
-        Add categorized exercises with completed sets to see your volume
-        distribution.
+        No completed sets recorded for {periodNames[musclePeriod]}.
       </Text>
     )}
   </Box>

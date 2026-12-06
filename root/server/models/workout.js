@@ -42,6 +42,9 @@ const workoutSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Support template filtering and recent workout queries for one account.
+workoutSchema.index({ userId: 1, isTemplate: 1, date: -1 });
+
 const Workout = mongoose.model("Workout", workoutSchema);
 
 // Validator function

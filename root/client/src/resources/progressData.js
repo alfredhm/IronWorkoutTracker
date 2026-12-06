@@ -5,6 +5,19 @@ export const numberValue = (value) => {
   return Number.isFinite(number) ? number : 0;
 };
 
+/**
+ * Convert one set to pounds for consistent totals and comparisons.
+ * Legacy records without a unit are treated as pounds.
+ */
+export const getSetWeightPounds = (set, bodyWeightPounds = 0) => {
+  const recordedWeight = numberValue(set?.weight);
+  const externalWeight =
+    set?.weightUnit === "kg" ? recordedWeight * 2.2046226218 : recordedWeight;
+  return numberValue(set?.bodyWeight)
+    ? externalWeight + numberValue(bodyWeightPounds)
+    : externalWeight;
+};
+
 export const calculateBMI = (weightPounds, heightInches) => {
   const weight = numberValue(weightPounds);
   const height = numberValue(heightInches);
@@ -22,7 +35,7 @@ export const getExerciseCategories = (exercise, templateCategoriesByName) => {
 };
 
 // Sum the completed-set data already normalized by progressApi.
-export const summarizeSessions = (sessions) =>
+export const summarizeSessions = (sessions, bodyWeightPounds = 0) =>
   sessions.reduce(
     (totals, session) => {
       totals.sets += session.sets.length;
@@ -31,7 +44,8 @@ export const summarizeSessions = (sessions) =>
         0,
       );
       totals.volume += session.sets.reduce(
-        (total, set) => total + numberValue(set.weight) * numberValue(set.reps),
+        (total, set) =>
+          total + getSetWeightPounds(set, bodyWeightPounds) * numberValue(set.reps),
         0,
       );
       totals.durationSec += numberValue(session.durationSec);
@@ -68,14 +82,16 @@ export const getBestLifts = (sessions) => {
       const exerciseName = exercise.name?.trim();
       if (!exerciseName) return;
       const weightedSets = (exercise.sets || []).filter(
-        (set) => numberValue(set.weight) > 0,
+        (set) =>
+          numberValue(set.weight) > 0 ||
+          (set.bodyWeight && numberValue(set.reps) > 0),
       );
       if (weightedSets.length === 0) return;
 
       // Rank by the heaviest working set; use reps to break equal-weight ties.
       const bestSet = weightedSets.reduce((best, set) =>
-        numberValue(set.weight) > numberValue(best.weight) ||
-        (numberValue(set.weight) === numberValue(best.weight) &&
+        getSetWeightPounds(set) > getSetWeightPounds(best) ||
+        (getSetWeightPounds(set) === getSetWeightPounds(best) &&
           numberValue(set.reps) > numberValue(best.reps))
           ? set
           : best,
@@ -91,7 +107,7 @@ export const getBestLifts = (sessions) => {
       }
       const lift = liftMap.get(key);
       const sessionWeight = Math.max(
-        ...weightedSets.map((set) => numberValue(set.weight)),
+        ...weightedSets.map((set) => getSetWeightPounds(set)),
       );
       const date = new Date(session.date);
       // Keep one trend point per workout, with enough detail for its chart tooltip.
@@ -106,11 +122,11 @@ export const getBestLifts = (sessions) => {
         showPoint: true,
       });
       if (
-        numberValue(bestSet.weight) > lift.bestWeight ||
-        (numberValue(bestSet.weight) === lift.bestWeight &&
+        getSetWeightPounds(bestSet) > lift.bestWeight ||
+        (getSetWeightPounds(bestSet) === lift.bestWeight &&
           numberValue(bestSet.reps) > lift.bestReps)
       ) {
-        lift.bestWeight = numberValue(bestSet.weight);
+        lift.bestWeight = getSetWeightPounds(bestSet);
         lift.bestReps = numberValue(bestSet.reps);
       }
     });
@@ -156,6 +172,7 @@ export const getWeeklyProgress = (
   weeks,
   metric,
   today = new Date(),
+  bodyWeightPounds = 0,
 ) => {
   // The selected range is exactly the visible calendar-week buckets, including this week.
   const currentWeek = getWeekStart(today);
@@ -184,12 +201,13 @@ export const getWeeklyProgress = (
     const point = pointsByWeek.get(key);
     point.workouts.push({ name: session.name, date: session.date });
     point.volume += session.sets.reduce(
-      (total, set) => total + numberValue(set.weight) * numberValue(set.reps),
+      (total, set) =>
+        total + getSetWeightPounds(set, bodyWeightPounds) * numberValue(set.reps),
       0,
     );
     point.weight = Math.max(
       point.weight,
-      ...session.sets.map((set) => numberValue(set.weight)),
+      ...session.sets.map((set) => getSetWeightPounds(set, bodyWeightPounds)),
       0,
     );
     point.reps += session.sets.reduce(

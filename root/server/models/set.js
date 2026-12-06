@@ -19,12 +19,20 @@ const setSchema = new mongoose.Schema({
   },
   reps: {
     type: Number,
+    min: 0,
+    max: 100,
     default: 0,
   },
   weight: {
     type: Number,
     min: 0,
+    max: 2000,
     default: 0,
+  },
+  weightUnit: {
+    type: String,
+    enum: ["lb", "kg"],
+    default: "lb",
   },
   notes: {
     type: String,
@@ -43,6 +51,11 @@ const setSchema = new mongoose.Schema({
     default: true,
   },
 });
+
+// Speed ownership lookups and the exercise/session pair used by progress queries.
+setSchema.index({ userId: 1, sessionId: 1, exerciseId: 1 });
+// Find every set for one exercise within one workout session.
+setSchema.index({ exerciseId: 1, sessionId: 1 });
 
 const Set = mongoose.model("Set", setSchema);
 
@@ -98,6 +111,8 @@ async function validateSet(set) {
       }),
     reps: Joi.number()
       .allow("")
+      .min(0)
+      .max(100)
       .default(0)
       .error((errors) => {
         errors.forEach((err) => {
@@ -106,7 +121,7 @@ async function validateSet(set) {
               err.message = `Minimum Number of Reps is 1`;
               break;
             case "number.max":
-              err.message = `Maximum Number of Reps is 30`;
+              err.message = `Maximum Number of Reps is 100`;
               break;
           }
         });
@@ -116,6 +131,7 @@ async function validateSet(set) {
       .allow("")
       .default(0)
       .min(0)
+      .max(2000)
       .error((errors) => {
         errors.forEach((err) => {
           switch (err.code) {
@@ -128,7 +144,7 @@ async function validateSet(set) {
       }),
     notes: Joi.string()
       .allow("")
-      .max(500)
+      .max(250)
       .error((errors) => {
         errors.forEach((err) => {
           switch (err.code) {
@@ -140,6 +156,7 @@ async function validateSet(set) {
         return errors;
       }),
     bodyWeight: Joi.boolean().default(false),
+    weightUnit: Joi.string().valid("lb", "kg").default("lb"),
     restTimeSec: Joi.number()
       .min(0)
       .error((errors) => {

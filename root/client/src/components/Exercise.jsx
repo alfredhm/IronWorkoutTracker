@@ -20,6 +20,9 @@ const Exercise = forwardRef(
         exerciseId: exercise._id,
         sessionId: workoutID,
         userId: exercise.userId,
+        bodyWeight: false,
+        restTimeSec: 0,
+        weightUnit: "lb",
         ghost: true,
       };
       setSets((prevSets) => [...prevSets, newSet]);
@@ -58,7 +61,7 @@ const Exercise = forwardRef(
 
     const saveSetsToDatabase = async () => {
       try {
-        // Save or update sets
+        // Save or update set values and explicitly mark saved sets as completed.
         const savedSetIds = await Promise.all(
           sets.map(async (set) => {
             const setData = {
@@ -68,6 +71,10 @@ const Exercise = forwardRef(
               weight: set.weight ?? 0,
               reps: set.reps ?? 0,
               notes: set.notes ?? "",
+              bodyWeight: set.bodyWeight ?? false,
+              restTimeSec: set.restTimeSec ?? 0,
+              weightUnit: set.weightUnit ?? "lb",
+              ghost: false,
             };
 
             if (!set._id) {

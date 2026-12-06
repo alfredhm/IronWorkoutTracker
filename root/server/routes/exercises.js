@@ -7,6 +7,7 @@ const { Workout } = require("../models/workout");
 const { Set } = require("../models/set");
 const asyncMiddleware = require("../middleware/asyncMiddleware");
 const router = express.Router();
+const { deleteExerciseWithSets } = require("../resources/cleanup");
 
 const exerciseKey = {
   Abs: ["Abs", "Obliques"],
@@ -184,10 +185,8 @@ router.delete(
   "/:id",
   getExercise,
   asyncMiddleware(async (req, res) => {
-    // Delete all sets with a matching exerciseId
-    await Set.deleteMany({ exerciseId: req.params.id });
-
-    await res.exercise.deleteOne();
+    // Remove set records first so no child sets remain after the exercise is deleted.
+    await deleteExerciseWithSets(req.params.id);
     res.json({ message: "Deleted Exercise and associated sets" });
   }),
 );

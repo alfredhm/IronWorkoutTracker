@@ -5,6 +5,7 @@ import {
   getMuscleGroupSetCounts,
   getSessionsForPeriod,
   getWeeklyProgress,
+  getSetWeightPounds,
   numberValue,
   summarizeSessions,
 } from "./progressData";
@@ -62,6 +63,18 @@ const sessions = [
 ];
 
 describe("progress data calculations", () => {
+  test("normalizes kg and bodyweight sets to pounds", () => {
+    expect(getSetWeightPounds({ weight: 100, weightUnit: "kg" })).toBeCloseTo(
+      220.46226218,
+    );
+    expect(
+      getSetWeightPounds(
+        { weight: 10, weightUnit: "lb", bodyWeight: true },
+        180,
+      ),
+    ).toBe(190);
+  });
+
   test("calculates BMI from pounds and inches when both values are present", () => {
     expect(calculateBMI(150, 70)).toBeCloseTo(21.52, 2);
     expect(calculateBMI(150, null)).toBeNull();

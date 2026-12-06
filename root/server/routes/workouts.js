@@ -5,6 +5,7 @@ const asyncMiddleware = require("../middleware/asyncMiddleware");
 const express = require("express");
 const { ExerciseTemplate, Exercise } = require("../models/exercise");
 const router = express.Router();
+const { deleteExercisesWithSets } = require("../resources/cleanup");
 
 // Get all workouts
 router.get(
@@ -168,8 +169,8 @@ router.delete(
   "/:id",
   getWorkout,
   asyncMiddleware(async (req, res) => {
-    // Delete all exercises in the workout.exercises array
-    await Exercise.deleteMany({ _id: { $in: res.workout.exercises } });
+    // Batch-delete its exercise and set children before removing the workout.
+    await deleteExercisesWithSets(res.workout.exercises);
 
     const workout = res.workout;
 

@@ -3,13 +3,13 @@ const { Exercise } = require("./models/exercise");
 const { Workout } = require("./models/workout");
 const presetExercises = require("./exercises.json");
 
-// Convert the array of exercises into a dictionary for quick lookup by name
+// Index preset definitions by name so workout templates can copy exercises quickly.
 const exerciseDictionary = presetExercises.reduce((dict, exercise) => {
   dict[exercise.name] = exercise;
   return dict;
 }, {});
 
-// Function for creating the original preset exercises
+// Create account-owned copies of the global preset exercise catalog.
 const createPresetExercises = async (userId) => {
   try {
     await Exercise.insertMany(
@@ -26,7 +26,7 @@ const createPresetExercises = async (userId) => {
   }
 };
 
-// Function for creating a copy of an exercise
+// Create one isolated exercise copy for a user's workout template.
 const createExerciseCopy = async (exerciseName, userId) => {
   const exercise = exerciseDictionary[exerciseName];
   if (!exercise) {
@@ -60,7 +60,7 @@ const createPresetWorkouts = async (userId) => {
         await createExerciseCopy("Shoulder Press", userId),
         await createExerciseCopy("Arnold Press", userId),
         await createExerciseCopy("Lateral Raise", userId),
-      ].map((exercise) => exercise._id),
+      ],
       isTemplate: true,
     });
 
@@ -76,7 +76,7 @@ const createPresetWorkouts = async (userId) => {
         await createExerciseCopy("Bicep Curl", userId),
         await createExerciseCopy("Hammer Curl", userId),
         await createExerciseCopy("Spider Curl", userId),
-      ].map((exercise) => exercise._id),
+      ],
       isTemplate: true,
     });
 
@@ -92,7 +92,7 @@ const createPresetWorkouts = async (userId) => {
         await createExerciseCopy("Leg Extensions", userId),
         await createExerciseCopy("Standing Calf Raise", userId),
         await createExerciseCopy("Seated Calf Raise", userId),
-      ].map((exercise) => exercise._id),
+      ],
       isTemplate: true,
     });
 
@@ -107,7 +107,7 @@ const createPresetWorkouts = async (userId) => {
         await createExerciseCopy("Bulgarian Split Squat", userId),
         await createExerciseCopy("Hip Thrust", userId),
         await createExerciseCopy("Glute Bridge", userId),
-      ].map((exercise) => exercise._id),
+      ],
       isTemplate: true,
     });
 
@@ -125,7 +125,7 @@ const createPresetWorkouts = async (userId) => {
         await createExerciseCopy("Lateral Raise", userId),
         await createExerciseCopy("Tricep Pushdown", userId),
         await createExerciseCopy("Bicep Curl", userId),
-      ].map((exercise) => exercise._id),
+      ],
       isTemplate: true,
     });
 
@@ -140,7 +140,7 @@ const createPresetWorkouts = async (userId) => {
         await createExerciseCopy("Leg Press", userId),
         await createExerciseCopy("Hamstring Curl", userId),
         await createExerciseCopy("Standing Calf Raise", userId),
-      ].map((exercise) => exercise._id),
+      ],
       isTemplate: true,
     });
 
@@ -170,7 +170,7 @@ const createPresetWorkouts = async (userId) => {
         await createExerciseCopy("Leg Press", userId),
         await createExerciseCopy("Hamstring Curl", userId),
         await createExerciseCopy("Standing Calf Raise", userId),
-      ].map((exercise) => exercise._id),
+      ],
       isTemplate: true,
     });
 

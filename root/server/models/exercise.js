@@ -46,6 +46,10 @@ const exerciseSchema = new mongoose.Schema({
   },
 });
 
+// Speed category filters for preset and user-created exercises.
+exerciseSchema.index({ userId: 1, category: 1, isPreset: 1 });
+exerciseSchema.index({ userId: 1, isUserPreset: 1, category: 1 });
+
 const Exercise = mongoose.model("Exercise", exerciseSchema);
 
 // Validator function
@@ -69,7 +73,7 @@ async function validateExercise(exercise) {
       }),
     name: Joi.string()
       .min(2)
-      .max(30)
+      .max(50)
       .required()
       .error((errors) => {
         errors.forEach((err) => {

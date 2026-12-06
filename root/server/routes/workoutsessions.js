@@ -8,6 +8,91 @@ const express = require("express");
 const { Exercise } = require("../models/exercise");
 const { Set } = require("../models/set");
 const router = express.Router();
+const auth = require("../middleware/auth");
+const { deleteExercisesWithSets } = require("../resources/cleanup");
+
+// Return one complete, analytics-ready payload for the authenticated account.
+router.get(
+  "/me/progress",
+  auth,
+  asyncMiddleware(async (req, res) => {
+    const userId = req.user.id;
+    // Load sessions and source templates together, then add sets in one query.
+    const [workoutSessions, workouts] = await Promise.all([
+      WorkoutSession.find({ userId }).populate("exercises"),
+      Workout.find({ userId }).populate("exercises"),
+    ]);
+    const sessionIds = workoutSessions.map((session) => session._id);
+    const sets = sessionIds.length
+      ? await Set.find({ userId, sessionId: { $in: sessionIds } })
+      : [];
+
+    // Map lookups avoid repeatedly searching templates and set arrays.
+    const workoutsById = new Map(
+      workouts.map((workout) => [String(workout._id), workout]),
+    );
+    const setsByExerciseAndSession = new Map();
+    sets.forEach((set) => {
+      // Ghost rows are editor placeholders, not completed workout data.
+      if (set.ghost || set.reps <= 0) return;
+      const key = `${set.exerciseId}:${set.sessionId}`;
+      const bucket = setsByExerciseAndSession.get(key) || [];
+      bucket.push(set);
+      setsByExerciseAndSession.set(key, bucket);
+    });
+
+    const sessions = workoutSessions.map((session) => {
+      const template = workoutsById.get(String(session.workoutTemplate));
+      // Session copies can omit categories, so recover them from the source template.
+      const templateCategoriesByName = new Map(
+        (template?.exercises || []).map((exercise) => [
+          exercise.name?.trim().toLowerCase(),
+          exercise.category || [],
+        ]),
+      );
+      const exercises = (session.exercises || []).map((exercise) => {
+        const category =
+          exercise.category?.length
+            ? exercise.category
+            : templateCategoriesByName.get(
+                exercise.name?.trim().toLowerCase(),
+              ) || [];
+        const key = `${exercise._id}:${session._id}`;
+        const completedSets = (setsByExerciseAndSession.get(key) || []).map(
+          (set) => ({
+            _id: set._id,
+            exerciseId: set.exerciseId,
+            sessionId: set.sessionId,
+            reps: set.reps,
+            weight: set.weight,
+            weightUnit: set.weightUnit,
+            bodyWeight: set.bodyWeight,
+            restTimeSec: set.restTimeSec,
+            notes: set.notes,
+          }),
+        );
+        return { ...exercise.toObject(), category, sets: completedSets };
+      });
+      const completedSets = exercises.flatMap((exercise) =>
+        exercise.sets.map((set) => ({
+          ...set,
+          exerciseName: exercise.name,
+          categories: exercise.category || [],
+        })),
+      );
+      return {
+        id: session._id,
+        name: session.name || "Workout",
+        date: session.date,
+        durationSec: session.durationSec,
+        exercises,
+        sets: completedSets,
+      };
+    });
+
+    res.json({ sessions });
+  }),
+);
 
 // Get all workout sessions
 router.get(
@@ -23,8 +108,11 @@ router.get(
 // Get workout session by user ID
 router.get(
   "/user/:userId",
+  auth,
   asyncMiddleware(async (req, res) => {
     const userId = req.params.userId;
+    if (String(userId) !== String(req.user.id))
+      return res.status(403).send("Cannot access another user's workout sessions.");
     const workoutSessions = await WorkoutSession.find({ userId: userId })
       .populate("userId", "name email")
       .populate("exercises");
@@ -161,16 +249,11 @@ router.delete(
   "/:id",
   getWorkoutSession,
   asyncMiddleware(async (req, res) => {
-    // Delete all sets in each exercise's sets array
-    for (const exerciseId of res.workoutSession.exercises) {
-      const exercise = await Exercise.findById(exerciseId);
-      if (exercise && exercise.sets && exercise.sets.length > 0) {
-        await Set.deleteMany({ _id: { $in: exercise.sets } });
-      }
-    }
-
-    // Delete all exercises in the workout.exercises array
-    await Exercise.deleteMany({ _id: { $in: res.workoutSession.exercises } });
+    // Delete session sets and its exercise copies and sets as one cleanup operation.
+    await Set.deleteMany({ sessionId: res.workoutSession._id });
+    await deleteExercisesWithSets(
+      res.workoutSession.exercises.map((exercise) => exercise._id || exercise),
+    );
 
     // Remove the workout itself
     await res.workoutSession.deleteOne();

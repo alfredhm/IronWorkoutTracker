@@ -54,6 +54,13 @@ const Progress = ({ dashboardRefresh }) => {
   const { state } = useLocation();
   const uid = state?.uid;
   const bodyWeight = useBodyWeightMeasurements();
+  const musclePeriodNames = {
+    ...MUSCLE_PERIOD_NAMES,
+    month: new Intl.DateTimeFormat("en-US", {
+      month: "long",
+      year: "numeric",
+    }).format(new Date()),
+  };
 
   // Keep selection, API data, and body-weight form state local to this tab.
   const [range, setRange] = useState(12);
@@ -155,7 +162,10 @@ const Progress = ({ dashboardRefresh }) => {
       showPoint: true,
     }));
 
-  const summary = summarizeSessions(currentSessions);
+  const summary = summarizeSessions(
+    currentSessions,
+    latestBodyWeight?.value,
+  );
 
   const hasNoWorkoutData = !loading && !error && completedSessions.length === 0;
 
@@ -312,7 +322,7 @@ const Progress = ({ dashboardRefresh }) => {
       <MuscleGroupBreakdown
         musclePeriod={musclePeriod}
         periods={MUSCLE_PERIODS}
-        periodNames={MUSCLE_PERIOD_NAMES}
+        periodNames={musclePeriodNames}
         sets={muscleGroupSets}
         maxSets={maxMuscleSets}
         onPeriodChange={setMusclePeriod}
